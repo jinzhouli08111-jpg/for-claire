@@ -1,0 +1,15 @@
+﻿
+{
+  "error": {
+    "text": "A request to the Cloudflare API (/accounts/5b5ae646788ae4cf51f2f93faee562ec/d1/database/6e898d6b-3cf0-467a-a790-bc85d03f9a49/query) failed.",
+    "notes": [
+      {
+        "text": "no such column: used at offset 19: SQLITE_ERROR [code: 7500]"
+      }
+    ],
+    "kind": "error",
+    "name": "APIError",
+    "code": 7500,
+    "accountTag": "5b5ae646788ae4cf51f2f93faee562ec"
+  }
+}

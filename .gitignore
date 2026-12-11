@@ -48,3 +48,5 @@ claire-essay-helper-web/*.png
 # 临时截图脚本与截图输出
 **/_cap*.mjs
 _shots*/
+.resend_key
+**/.resend_key

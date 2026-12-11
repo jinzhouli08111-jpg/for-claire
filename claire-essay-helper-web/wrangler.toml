@@ -34,5 +34,5 @@ database_id = "6e898d6b-3cf0-467a-a790-bc85d03f9a49"
 #   npx wrangler secret put RESEND_API_KEY
 #
 # 发件人地址：
-# [vars]
-# MAIL_FROM = "noreply@ljz-love-claire.asia"
+[vars]
+MAIL_FROM = "For Claire <no-reply@ljz-love-claire.asia>"
