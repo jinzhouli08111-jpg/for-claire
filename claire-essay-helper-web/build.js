@@ -57,6 +57,7 @@ const pptProxy = fs.readFileSync(dir + 'ppt-proxy.js', 'utf8');
 // —— 账号系统（登录 / 注册 / 邀请码 / 邮箱验证）——
 const authBackend = fs.readFileSync(dir + 'auth.js', 'utf8');
 const loginPage = fs.readFileSync(dir + 'login.html', 'utf8');
+const adminPage = fs.readFileSync(dir + 'admin.html', 'utf8');
 const accountJs = fs.readFileSync(dir + 'account.js', 'utf8');
 
 // 每页右下角挂一个账号入口；登录页自己不带
@@ -125,7 +126,7 @@ const routing = [
   "    if (path === '/api/chat' && request.method === 'POST') {",
   '      return handleChat(request, env);',
   '    }',
-  "    if (path.indexOf('/api/auth/') === 0 || path === '/api/health' || path === '/api/drafts' || path === '/api/favorites' || path === '/api/chats' || path === '/api/kv') {",
+  "    if (path.indexOf('/api/auth/') === 0 || path.indexOf('/api/admin/') === 0 || path === '/api/health' || path === '/api/drafts' || path === '/api/favorites' || path === '/api/chats' || path === '/api/kv') {",
   '      return handleAuth(request, env, url);',
   '    }',
   "    if (path === '/api/ppt-chat' && request.method === 'POST') {",
@@ -158,6 +159,7 @@ const routing = [
   "    else if (path === '/mindmap.html' || path === '/mindmap') page = MINDMAP_HTML;",
   "    else if (path === '/ppt.html' || path === '/ppt') page = PPT_HTML;",
   "    else if (path === '/login.html' || path === '/login' || path === '/signup' || path === '/register') page = LOGIN_HTML;",
+  "    else if (path === '/admin.html' || path === '/admin') page = ADMIN_HTML;",
   "    return new Response(page, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });",
   '  }',
   '};',
@@ -182,6 +184,7 @@ const out = header
   + wrap('MINDMAP_HTML', withAccount(mindmap))
   + wrap('PPT_HTML', withAccount(pptPage))
   + wrap('LOGIN_HTML', loginPage)
+  + wrap('ADMIN_HTML', adminPage)
   + wrap('ACCOUNT_JS', accountJs)
   + wrap('AI_CHECK_JS', engine)
   + wrap('PPT_ENGINE_JS', pptEngine)

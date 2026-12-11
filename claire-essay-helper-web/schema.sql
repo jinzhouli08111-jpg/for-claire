@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   email_lc       TEXT NOT NULL UNIQUE,          -- 小写，用于唯一性判断
   email_verified INTEGER NOT NULL DEFAULT 0,
   status         TEXT NOT NULL DEFAULT 'pending', -- pending | active | disabled
+  role           TEXT NOT NULL DEFAULT 'user',    -- user | admin（admin 能进 /admin 看账号数据）
   pass_hash      TEXT NOT NULL,
   pass_salt      TEXT NOT NULL,
   pass_iter      INTEGER NOT NULL,              -- 记录轮数，将来提高强度不会让旧密码失效

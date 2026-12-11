@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#16a34a" />
+<meta name="robots" content="noindex, nofollow" />
+<title>后台 · For Claire</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M14 22 L18 4 L32 15 Z' fill='%2316a34a'/%3E%3Cpath d='M50 22 L46 4 L32 15 Z' fill='%2316a34a'/%3E%3Ccircle cx='32' cy='37' r='21' fill='%2322c55e'/%3E%3Ccircle cx='25' cy='35' r='3' fill='%231f2a23'/%3E%3Ccircle cx='39' cy='35' r='3' fill='%231f2a23'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="/ds.css" />
+<style>
+  :root {
+    --bg: #f5f9f6;
+    --panel: #ffffff;
+    --ink: #1f2a23;
+    --muted: #6b7a70;
+    --faint: #9aa8a0;
+    --line: #e3ebe5;
+    --brand: #16a34a;
+    --brand-dark: #15803d;
+    --brand-soft: #e9f7ee;
+    --danger: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    display: flex; align-items: center; gap: 14px;
+    height: 56px; padding: 0 22px;
+    background: rgba(255,255,255,.86); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 40;
+  }
+  .back {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px; border-radius: 9px;
+    border: 1px solid var(--line); background: #fff;
+    color: var(--muted); font-size: 13px; text-decoration: none;
+  }
+  .back:hover { border-color: var(--brand); color: var(--brand-dark); }
+  .brand { font-weight: 700; color: var(--brand-dark); letter-spacing: .2px; }
+  .brand small { font-weight: 500; color: var(--faint); margin-left: 8px; font-size: 12px; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 26px 22px 60px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+  }
+  .stat b { display: block; font-size: 24px; line-height: 1.2; color: var(--brand-dark); font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 14px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .card h2::before { content: ""; width: 3px; height: 14px; border-radius: 2px; background: var(--brand); }
+  .card h2 .hint { font-weight: 400; color: var(--faint); font-size: 12px; }
+
+  .toolbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .input {
+    height: 38px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; font: inherit; font-size: 13.5px; outline: none;
+    min-width: 0;
+  }
+  .input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(22,163,74,.12); }
+  .btn {
+    height: 38px; padding: 0 16px; border-radius: 10px; border: 0;
+    background: var(--brand); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: .16s;
+  }
+  .btn:hover { background: var(--brand-dark); }
+  .btn.ghost { background: #fff; color: var(--muted); border: 1px solid var(--line); font-weight: 500; }
+  .btn.ghost:hover { color: var(--brand-dark); border-color: var(--brand); }
+  .btn.tiny { height: 28px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th {
+    text-align: left; font-weight: 600; color: var(--muted); font-size: 12px;
+    padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  tbody td { padding: 11px 10px; border-bottom: 1px solid #f0f5f2; vertical-align: middle; }
+  tbody tr:hover td { background: #fbfefc; }
+  td.num { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .who { display: flex; align-items: center; gap: 9px; }
+  .ava {
+    width: 28px; height: 28px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    background: var(--brand-soft); color: var(--brand-dark);
+  }
+  .who b { font-weight: 600; }
+  .who i { display: block; font-style: normal; font-size: 12px; color: var(--faint); }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; line-height: 1.7;
+    background: #f1f5f2; color: var(--muted);
+  }
+  .tag.ok { background: var(--brand-soft); color: var(--brand-dark); }
+  .tag.admin { background: #fef3c7; color: #92400e; }
+  .tag.warn { background: #fee2e2; color: #b91c1c; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .empty { padding: 30px; text-align: center; color: var(--faint); font-size: 13.5px; }
+  .deny { text-align: center; padding: 70px 20px; }
+  .deny h1 { font-size: 22px; margin: 0 0 10px; }
+  .deny p { color: var(--muted); margin: 0 0 20px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(8px);
+    background: #1f2a23; color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 999px;
+    opacity: 0; pointer-events: none; transition: .2s; z-index: 90;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 720px) {
+    .hide-sm { display: none; }
+    .wrap { padding: 18px 14px 50px; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="back" href="/">← 返回首页</a>
+  <div class="brand">For Claire <small>后台</small></div>
+</div>
+
+<div class="wrap" id="app">
+  <div class="empty">正在加载…</div>
+</div>
+
+<template id="tpl-deny">
+  <div class="deny">
+    <h1>这里不对你开放</h1>
+    <p>后台只给管理员账号看。如果你是管理员，先登录。</p>
+    <a class="btn ghost" href="/login" style="display:inline-flex;align-items:center;text-decoration:none">去登录</a>
+  </div>
+</template>
+
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var toastEl = document.createElement('div');
+  toastEl.className = 'toast';
+  document.body.appendChild(toastEl);
+  var toastTimer = null;
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2000);
+  }
+
+  function api(path, body, method) {
+    return fetch(path, {
+      method: method || (body ? 'POST' : 'GET'),
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin',
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false }; }).then(function (j) { j._status = r.status; return j; });
+    });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d)) return '—';
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function initial(name) {
+    var s = String(name || '?').trim();
+    return s ? s[0].toUpperCase() : '?';
+  }
+
+  function renderDeny() {
+    app.innerHTML = '';
+    app.appendChild(document.getElementById('tpl-deny').content.cloneNode(true));
+  }
+
+  function statCard(value, label) {
+    return '<div class="stat"><b>' + esc(value) + '</b><span>' + esc(label) + '</span></div>';
+  }
+
+  function render(data) {
+    var s = data.stats;
+    var maskLabel = s.mailMode === 'resend' ? 'Resend' : (s.mailMode === 'email' ? 'Cloudflare Email' : '只写库（未配邮件）');
+
+    var html = '';
+    html += '<div class="stats">'
+      + statCard(s.users, '账号总数')
+      + statCard(s.verified, '已验证邮箱')
+      + statCard(s.newThisWeek, '本周新增')
+      + statCard(s.drafts, '云草稿')
+      + statCard(s.chats, '打磨记录')
+      + statCard(s.invites, '邀请码')
+      + statCard(maskLabel, '邮件通道')
+      + '</div>';
+
+    html += '<div class="card">'
+      + '<h2>账号列表 <span class="hint" id="countHint"></span></h2>'
+      + '<div class="toolbar">'
+      + '  <input class="input" id="q" placeholder="搜用户名 / 昵称 / 邮箱" style="flex:1 1 220px" />'
+      + '  <button class="btn ghost" id="doSearch">搜索</button>'
+      + '  <button class="btn ghost" id="doRefresh">刷新</button>'
+      + '</div>'
+      + '<div id="tableBox"><div class="empty">正在加载…</div></div>'
+      + '</div>';
+
+    html += '<div class="card">'
+      + '<h2>邀请码 <span class="hint">注册时要填的那个</span></h2>'
+      + '<div class="toolbar">'
+      + '  <input class="input mono" id="newCode" placeholder="新邀请码，如 CLAIRE-2027" style="flex:0 1 220px" />'
+      + '  <input class="input" id="newNote" placeholder="备注（给谁用）" style="flex:1 1 180px" />'
+      + '  <input class="input" id="newMax" type="number" min="1" max="999" value="1" style="width:90px" />'
+      + '  <button class="btn" id="doCreate">新建</button>'
+      + '</div>'
+      + '<div id="inviteBox"></div>'
+      + '</div>';
+
+    app.innerHTML = html;
+    renderUsers(data.users);
+    renderInvites(data.invites);
+
+    document.getElementById('doSearch').onclick = loadUsers;
+    document.getElementById('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') loadUsers(); });
+    document.getElementById('doRefresh').onclick = function () { loadAll(); toast('已刷新'); };
+    document.getElementById('doCreate').onclick = createInvite;
+  }
+
+  function renderUsers(users) {
+    var box = document.getElementById('tableBox');
+    var hint = document.getElementById('countHint');
+    if (hint) hint.textContent = users.length ? '共 ' + users.length + ' 条' : '';
+
+    if (!users.length) {
+      box.innerHTML = '<div class="empty">没有匹配的账号</div>';
+      return;
+    }
+
+    var rows = users.map(function (u) {
+      var roleTag = u.role === 'admin' ? '<span class="tag admin">管理员</span>' : '<span class="tag">普通</span>';
+      var mailTag = u.emailVerified ? '<span class="tag ok">已验证</span>' : '<span class="tag warn">未验证</span>';
+      var nameTag = u.status === 'active' ? '' : ' <span class="tag">' + esc(u.status) + '</span>';
+      return '<tr>'
+        + '<td><div class="who"><span class="ava">' + esc(initial(u.nickname || u.username)) + '</span>'
+        + '<span><b>' + esc(u.nickname || u.username) + '</b><i class="mono">@' + esc(u.username) + '</i></span></div></td>'
+        + '<td class="hide-sm"><span class="mono">' + esc(u.email) + '</span><br>' + mailTag + nameTag + '</td>'
+        + '<td>' + roleTag + '</td>'
+        + '<td class="num hide-sm">' + (u.chats || 0) + ' 条</td>'
+        + '<td class="num hide-sm">' + (u.drafts || 0) + ' 篇</td>'
+        + '<td class="num hide-sm">' + esc(fmtDate(u.createdAt)) + '</td>'
+        + '<td class="num hide-sm">' + esc(fmtDate(u.lastLogin)) + '</td>'
+        + '</tr>';
+    }).join('');
+
+    box.innerHTML = '<table><thead><tr>'
+      + '<th>账号</th><th class="hide-sm">邮箱</th><th>角色</th>'
+      + '<th class="hide-sm">打磨记录</th><th class="hide-sm">草稿</th>'
+      + '<th class="hide-sm">注册时间</th><th class="hide-sm">最近登录</th>'
+      + '</tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function renderInvites(invites) {
+    var box = document.getElementById('inviteBox');
+    if (!invites || !invites.length) {
+      box.innerHTML = '<div class="empty">还没有邀请码</div>';
+      return;
+    }
+    var rows = invites.map(function (v) {
+      return '<tr>'
+        + '<td class="mono">' + esc(v.code) + '</td>'
+        + '<td class="num hide-sm">' + esc(v.used_count) + ' / ' + esc(v.max_uses) + '</td>'
+        + '<td class="hide-sm">' + esc(v.note || '—') + '</td>'
+        + '<td class="num hide-sm">' + esc(fmtDate(v.created_at)) + '</td>'
+        + '<td style="text-align:right"><button class="btn ghost tiny" data-del="' + esc(v.code) + '">删除</button></td>'
+        + '</tr>';
+    }).join('');
+
+    box.innerHTML = '<table><thead><tr><th>邀请码</th><th class="hide-sm">已用 / 上限</th>'
+      + '<th class="hide-sm">备注</th><th class="hide-sm">创建时间</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+
+    box.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var code = b.getAttribute('data-del');
+        if (!confirm('删掉邀请码 ' + code + '？已经用它注册的账号不受影响。')) return;
+        api('/api/admin/invites', { code: code }, 'DELETE').then(function (r) {
+          if (!r.ok) return toast(r.error || '删除失败');
+          toast('已删除 ' + code);
+          loadAll();
+        });
+      };
+    });
+  }
+
+  function loadUsers() {
+    var q = document.getElementById('q') ? document.getElementById('q').value.trim() : '';
+    api('/api/admin/users?limit=100' + (q ? '&q=' + encodeURIComponent(q) : '')).then(function (r) {
+      if (!r.ok) return toast(r.error || '读不到数据');
+      renderUsers(r.users || []);
+      renderInvites(r.invites || []);
+    });
+  }
+
+  function createInvite() {
+    var code = document.getElementById('newCode').value.trim().toUpperCase();
+    var note = document.getElementById('newNote').value.trim();
+    var maxUses = Number(document.getElementById('newMax').value || 1);
+    if (!code) return toast('先填邀请码');
+    api('/api/admin/invites', { code: code, note: note, maxUses: maxUses }, 'POST').then(function (r) {
+      if (!r.ok) return toast(r.error || '创建失败');
+      toast('已创建 ' + r.code);
+      document.getElementById('newCode').value = '';
+      document.getElementById('newNote').value = '';
+      loadAll();
+    });
+  }
+
+  function loadAll() {
+    return Promise.all([api('/api/admin/stats'), api('/api/admin/users?limit=100')]).then(function (res) {
+      var s = res[0], u = res[1];
+      if (!s.ok) {
+        if (s._status === 401 || s._status === 403) return renderDeny();
+        app.innerHTML = '<div class="empty">' + esc(s.error || '加载失败') + '</div>';
+        return;
+      }
+      render({ stats: s.stats, users: u.users || [], invites: u.invites || [] });
+    });
+  }
+
+  loadAll();
+})();
+</script>
+<script src="/account.js" defer></script>
+</body>
+</html>

@@ -82,6 +82,11 @@
         };
         menu.appendChild(a1);
         menu.appendChild(a2);
+        if (state.user.role === 'admin') {
+          var aAdmin = el('a', 'fc-acc-item', '后台账号数据');
+          aAdmin.href = '/admin';
+          menu.appendChild(aAdmin);
+        }
         menu.appendChild(b3);
       } else {
         btn.appendChild(el('span', 'fc-acc-name', '登录 / 注册'));

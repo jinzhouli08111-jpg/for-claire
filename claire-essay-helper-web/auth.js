@@ -272,6 +272,7 @@ function publicUser(u) {
     email: u.email,
     emailVerified: !!u.email_verified,
     status: u.status,
+    role: u.role === 'admin' ? 'admin' : 'user',
     createdAt: u.created_at,
   };
 }
@@ -644,6 +645,117 @@ async function doKv(request, env, url) {
   return jsonOut({ ok: true });
 }
 
+// —— 管理后台：只有 role = 'admin' 的账号能进 ——
+async function requireAdmin(request, env) {
+  const u = await currentUser(request, env);
+  if (!u) return { error: fail(401, '先登录') };
+  if ((u.role || 'user') !== 'admin') return { error: fail(403, '这里只有管理员能看') };
+  return { user: u };
+}
+
+async function doAdminStats(request, env) {
+  const gate = await requireAdmin(request, env);
+  if (gate.error) return gate.error;
+
+  const one = async function (sql) {
+    const r = await env.DB.prepare(sql).first();
+    return r ? Number(r.c || 0) : 0;
+  };
+
+  const [users, verified, active7, drafts, chats, inviteCodes, mailSent] = await Promise.all([
+    one('SELECT COUNT(*) AS c FROM users'),
+    one('SELECT COUNT(*) AS c FROM users WHERE email_verified = 1'),
+    one("SELECT COUNT(*) AS c FROM users WHERE created_at >= datetime('now','-7 day')"),
+    one('SELECT COALESCE(SUM(1),0) AS c FROM drafts'),
+    one('SELECT COUNT(*) AS c FROM chats'),
+    one('SELECT COUNT(*) AS c FROM invites'),
+    one('SELECT COUNT(*) AS c FROM outbox'),
+  ]);
+
+  return jsonOut({
+    ok: true,
+    stats: {
+      users: users,
+      verified: verified,
+      newThisWeek: active7,
+      drafts: drafts,
+      chats: chats,
+      invites: inviteCodes,
+      outbox: mailSent,
+      mailMode: env.EMAIL ? 'email' : (env.RESEND_API_KEY ? 'resend' : 'outbox'),
+      now: nowISO(),
+    },
+  });
+}
+
+async function doAdminUsers(request, env, url) {
+  const gate = await requireAdmin(request, env);
+  if (gate.error) return gate.error;
+
+  const q = String(url.searchParams.get('q') || '').trim().slice(0, 60);
+  const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 100)));
+
+  const sql =
+    'SELECT u.id, u.username, u.nickname, u.email, u.email_verified, u.status, u.role, u.created_at, ' +
+    '(SELECT COUNT(*) FROM chats c WHERE c.user_id = u.id) AS chat_count, ' +
+    '(SELECT COUNT(*) FROM drafts d WHERE d.user_id = u.id) AS draft_count, ' +
+    '(SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_login ' +
+    'FROM users u ' +
+    (q ? 'WHERE u.username LIKE ? OR u.email LIKE ? OR u.nickname LIKE ? ' : '') +
+    'ORDER BY u.created_at DESC LIMIT ?';
+
+  const stmt = q
+    ? env.DB.prepare(sql).bind('%' + q + '%', '%' + q + '%', '%' + q + '%', limit)
+    : env.DB.prepare(sql).bind(limit);
+
+  const rows = await stmt.all();
+  const list = (rows.results || []).map(function (r) {
+    return {
+      id: r.id,
+      username: r.username,
+      nickname: r.nickname || r.username,
+      email: r.email,
+      emailVerified: !!r.email_verified,
+      status: r.status,
+      role: r.role || 'user',
+      createdAt: r.created_at,
+      lastLogin: r.last_login,
+      chats: Number(r.chat_count || 0),
+      drafts: Number(r.draft_count || 0),
+    };
+  });
+
+  const invites = await env.DB.prepare('SELECT code, note, used_count, max_uses, created_at FROM invites ORDER BY created_at DESC').all();
+
+  return jsonOut({ ok: true, total: list.length, users: list, invites: invites.results || [] });
+}
+
+async function doAdminInvite(request, env) {
+  const gate = await requireAdmin(request, env);
+  if (gate.error) return gate.error;
+
+  const body = await request.json().catch(function () { return null; });
+  if (!body) return fail(400, '缺参数');
+
+  // 删除邀请码
+  if (request.method === 'DELETE') {
+    if (!body.code) return fail(400, '缺 code');
+    await env.DB.prepare('DELETE FROM invites WHERE code = ?').bind(String(body.code)).run();
+    return jsonOut({ ok: true });
+  }
+
+  // 新建邀请码
+  const code = String(body.code || '').trim().toUpperCase().slice(0, 40);
+  if (!code) return fail(400, '缺 code');
+  const maxUses = Math.min(999, Math.max(1, Number(body.maxUses || 1)));
+  const note = String(body.note || '').slice(0, 120);
+  await env.DB.prepare(
+    'INSERT INTO invites (code, note, max_uses, used_count, created_at) VALUES (?, ?, ?, 0, ?) ' +
+      'ON CONFLICT(code) DO UPDATE SET max_uses = excluded.max_uses, note = excluded.note'
+  ).bind(code, note, maxUses, nowISO()).run();
+  return jsonOut({ ok: true, code: code });
+}
+
 // —— 路由 ——
 async function handleAuth(request, env, url) {
   const path = url.pathname;
@@ -679,6 +791,9 @@ async function handleAuth(request, env, url) {
     '/api/favorites': doFavorites,
     '/api/chats': doChats,
     '/api/kv': doKv,
+    '/api/admin/stats': doAdminStats,
+    '/api/admin/users': doAdminUsers,
+    '/api/admin/invites': doAdminInvite,
   };
   const fn = routes[path];
   if (!fn) return fail(404, '没有这个接口');
