@@ -231,6 +231,42 @@ function saveDrafts(list) {
   catch (e) { return false; }
 }
 
+// —— 云同步：登录后草稿跟着账号走，没登录就还是本地 ——
+function cloudPush(list) {
+  if (!window.FCAccount || !window.FCAccount.user) return;
+  list.slice(0, 40).forEach(function (d) {
+    window.FCAccount.api('/api/drafts', {
+      id: String(d.id),
+      title: String(d.title || '未命名').slice(0, 110),
+      body: JSON.stringify(d)
+    });
+  });
+}
+
+function cloudPull() {
+  if (!window.FCAccount || !window.FCAccount.user) return;
+  window.FCAccount.api('/api/drafts').then(function (r) {
+    if (!r || !r.ok || !Array.isArray(r.drafts)) return;
+    var local = loadDrafts();
+    var byId = {};
+    local.forEach(function (d) { byId[String(d.id)] = d; });
+    var added = 0;
+    r.drafts.forEach(function (row) {
+      var obj = null;
+      try { obj = JSON.parse(row.body); } catch (e) { obj = null; }
+      if (!obj) obj = { id: row.id, title: row.title, time: Date.parse(row.updated_at) || Date.now(), raw: row.body };
+      var key = String(obj.id);
+      var cur = byId[key];
+      if (!cur || (obj.time || 0) > (cur.time || 0)) { byId[key] = obj; added++; }
+    });
+    if (!added) return;
+    var merged = Object.keys(byId).map(function (k) { return byId[k]; })
+      .sort(function (a, b) { return (b.time || 0) - (a.time || 0); });
+    saveDrafts(merged);
+    renderList();
+  });
+}
+
 // —— 解析 ——
 function parseVersions(text) {
   var out = [], re = /【本版字数[：:]\s*(\d+)\s*】/g, last = 0, m;
@@ -310,7 +346,7 @@ function renderList() {
       '</div>';
     }
   }
-  html += '<div class="foot">草稿保存在浏览器本地（localStorage），不会上传。<br/>换设备或清浏览器数据就没了。</div>';
+  html += '<div class="foot">登录后草稿跟着账号走，换设备也能接着改；没登录就只存在这台浏览器里。</div>';
   document.getElementById('app').innerHTML = html;
 }
 
@@ -392,7 +428,7 @@ function renderDetail(d) {
 
 function renderMissing() {
   document.getElementById('app').innerHTML =
-    '<div class="pane"><div class="empty">找不到这篇草稿。<br/>草稿只存在保存它的那台设备的浏览器里。<br/><br/>' +
+    '<div class="pane"><div class="empty">找不到这篇草稿。<br/>登录同一个账号才能看到另一台设备上的草稿。<br/><br/>' +
     '<a href="./essay" style="color:#15803d">← 回打磨页</a></div></div>';
 }
 
@@ -406,6 +442,13 @@ function renderMissing() {
   var found = null;
   for (var i = 0; i < list.length; i++) if (list[i].id === id) { found = list[i]; break; }
   if (found) renderDetail(found); else renderMissing();
+})();
+
+// 登录后先把云端草稿拉下来合并（没登录就只读本地）
+(function () {
+  function kick() { if (window.FCAccount && window.FCAccount.user) cloudPull(); }
+  if (window.FCAccount && window.FCAccount.ready) kick();
+  else window.addEventListener('fc:account', kick, { once: true });
 })();
 
 // 列表页的点击与删除
@@ -426,6 +469,7 @@ document.addEventListener('click', function (e) {
     var did = del.getAttribute('data-del');
     var list = loadDrafts().filter(function (d) { return d.id !== did; });
     saveDrafts(list);
+    if (window.FCAccount && window.FCAccount.user) window.FCAccount.api('/api/drafts?id=' + encodeURIComponent(did), null, 'DELETE');
     renderList();
     return;
   }

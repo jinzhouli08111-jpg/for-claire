@@ -1,4 +1,4 @@
-﻿name = "lijinzhou-love-claire"
+name = "lijinzhou-love-claire"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 workers_dev = true
@@ -9,3 +9,30 @@ routes = [
   { pattern = "www.ljz-love-claire.asia", custom_domain = true }
 ]
 
+# ============================================================
+# 账号系统数据库（D1）
+# 第一次要先建库，拿到真实 id 再替换下面的占位值：
+#   npx wrangler d1 create for-claire
+#   → 输出里会有一行 database_id = "xxxxxxxx-xxxx-..."
+# 建表：
+#   npx wrangler d1 execute for-claire --remote --file=schema.sql
+# 本地调试（不花钱、不联网）：
+#   npx wrangler dev --local --persist-to .wrangler/state
+#   npx wrangler d1 execute for-claire --local --file=schema.sql
+# ============================================================
+[[d1_databases]]
+binding = "DB"
+database_name = "for-claire"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# 邮件发送（二选一，都不配也能跑，验证码会写进 D1 的 outbox 表）
+# 方式 A：Cloudflare Email Sending 绑定（Workers Paid 才能发给任意收件人）
+# [[send_email]]
+# name = "EMAIL"
+#
+# 方式 B：Resend（免费 100 封/天），用 secret 存 key：
+#   npx wrangler secret put RESEND_API_KEY
+#
+# 发件人地址：
+# [vars]
+# MAIL_FROM = "noreply@ljz-love-claire.asia"

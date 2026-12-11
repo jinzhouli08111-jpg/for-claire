@@ -1079,6 +1079,38 @@
     try { localStorage.setItem('fc_ai_templates_fav', JSON.stringify(favorites)); } catch (e) {}
     var c = document.getElementById('favCount');
     if (c) c.textContent = String(favorites.length);
+    // 登录了就存一份到账号里，换设备也能看到同一批收藏
+    if (window.FCAccount && window.FCAccount.user) {
+      try {
+        window.FCAccount.api('/api/kv', { key: 'favorites', value: JSON.stringify(favorites) });
+      } catch (e) {}
+    }
+  }
+
+  // 登录后把云端收藏拉回来合并（按 id 去重，本地已有的不重复）
+  function pullFav() {
+    if (!window.FCAccount || !window.FCAccount.user) return;
+    window.FCAccount.api('/api/kv?key=favorites').then(function (r) {
+      if (!r || !r.ok || !r.value) return;
+      var arr = [];
+      try { arr = JSON.parse(r.value); } catch (e) { return; }
+      if (!Array.isArray(arr) || !arr.length) return;
+      var have = {};
+      favorites.forEach(function (t) { have[t.id] = 1; });
+      var added = 0;
+      arr.forEach(function (t) {
+        if (!t || !t.id || have[t.id]) return;
+        if (!Array.isArray(t.blocks) || !t.blocks.length) return;
+        favorites.push(t);
+        have[t.id] = 1;
+        added++;
+      });
+      if (!added) return;
+      try { localStorage.setItem('fc_ai_templates_fav', JSON.stringify(favorites)); } catch (e) {}
+      var el = document.getElementById('favCount');
+      if (el) el.textContent = String(favorites.length);
+      if (typeof renderFavPanel === 'function') renderFavPanel();
+    });
   }
   function isFav(id) {
     for (var i = 0; i < favorites.length; i++) if (favorites[i].id === id) return true;
@@ -3251,6 +3283,10 @@
   } else {
     boot();
   }
+
+  // 账号就绪后再合并云端收藏（没登录就什么也不做）
+  if (window.FCAccount && window.FCAccount.ready) pullFav();
+  else window.addEventListener('fc:account', pullFav, { once: true });
 
   /* 自测钩子：?test=undo 用来验证撤销/重做链路 */
   window.__fcTest = function () {

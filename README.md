@@ -65,6 +65,44 @@
 
 ---
 
+## 账号：邀请码 + 邮箱验证
+
+站点是公开的，但写东西的地方要登录。这么设计不是为了拦人，是想让「我改到哪了」这件事能跨设备接上。
+
+**进门的规则**
+
+1. 用邀请码注册（邀请码在 D1 的 `invites` 表里，可以设次数和过期时间）。
+2. 注册后往邮箱发一个 6 位验证码，15 分钟内有效；填对了才算开通，账号状态从 `pending` 变 `active`。
+3. 登录失败 5 次锁 15 分钟，锁是按账号算的，换 IP 也绕不过去。
+4. 忘记密码走邮件验证码重设，重设成功后其他设备的登录态一并失效。
+
+**登录之后跟着账号走的三样东西**
+
+| 数据 | 存在哪 | 接口 |
+|---|---|---|
+| 草稿（论文打磨记录） | `drafts` 表，正文整块存 JSON | `GET/POST/DELETE /api/drafts` |
+| 收藏的模板 | `user_kv` 表，`key=favorites` | `GET/POST /api/kv?key=favorites` |
+| AI 打磨历史 | `chats` 表，按 feature 分类 | `GET/POST /api/chats` |
+
+没登录时这三样还是只存在 localStorage 里，行为跟以前完全一样；登录后才额外往云端推一份。合并策略是「按 id 去重、以更新时间新的为准」，所以本地和云端各改过也不会互相覆盖掉。
+
+**安全上的几个选择**
+
+- 密码用 PBKDF2-SHA256 存，60000 轮。免费版 Worker 单请求 CPU 只有 10 毫秒，轮数再高会超时，所以强度靠「5 次就锁」来补。轮数跟着每条账号存在 `pass_iter` 里，将来想提高不会让老密码失效。
+- 会话只在库里存 token 的 SHA-256，泄库也冒充不了登录；Cookie 是 `HttpOnly` + `SameSite=Lax`，线上再加 `Secure`。
+- 邀请码注册时不计数，**验证邮箱成功后才 +1** —— 防止有人拿一个码反复占坑。
+- 写接口都校验同源 Origin，挡住跨站表单提交。
+
+**邮件怎么发**
+
+按优先级三级回退，谁的凭据在就用谁：
+
+1. `EMAIL` 绑定（Cloudflare Email Routing）—— 免费计划只能发给已验证过的收件地址，要发给任何人得升 Workers Paid。
+2. `RESEND_API_KEY` —— Resend 免费额度 100 封/天，够用。
+3. 都没有时写进 D1 的 `outbox` 表 —— 本地调试直接查表拿验证码，不用真发信。
+
+---
+
 ## 主站怎么跑
 
 主站是「一个 Worker 装下整个网站」的结构：所有 HTML 页面在构建时被压成字符串塞进 `worker.js`，部署时只上传这一个文件。
@@ -80,6 +118,39 @@ node build.js
 
 # 部署到 Cloudflare
 npx wrangler deploy
+```
+
+### 第一次部署（带账号系统）
+
+```bash
+cd claire-essay-helper-web
+
+# 1. 登录（浏览器会弹授权页）
+npx wrangler login
+
+# 2. 建数据库，把输出里的 database_id 抄进 wrangler.toml
+npx wrangler d1 create for-claire
+
+# 3. 建表（--remote 打到线上库，--local 打本地调试库）
+npx wrangler d1 execute for-claire --remote --file=schema.sql
+
+# 4. 放一个邀请码（想发给谁就多插几条）
+npx wrangler d1 execute for-claire --remote \
+  --command "INSERT INTO invites (code,note,max_uses,created_at) VALUES ('CLAIRE-2026','给 Claire',5,'2026-01-01T00:00:00Z')"
+
+# 5. 密钥
+npx wrangler secret put DEEPSEEK_API_KEY
+npx wrangler secret put RESEND_API_KEY     # 可选：不发真邮件可以跳过
+
+# 6. 上线
+npx wrangler deploy
+```
+
+本地调试账号流程时，验证码不会真发信，直接查兜底信箱：
+
+```bash
+npx wrangler d1 execute for-claire --local \
+  --command "SELECT to_addr, body FROM outbox ORDER BY created_at DESC LIMIT 1"
 ```
 
 几个约定：

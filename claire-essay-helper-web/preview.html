@@ -812,10 +812,19 @@ function saveDraft(rec) {
   list.unshift(rec);
   if (list.length > DRAFT_MAX) list = list.slice(0, DRAFT_MAX);
   while (true) {
-    if (saveDraftList(list)) return true;
-    if (list.length <= 1) return false;
+    if (saveDraftList(list)) break;
+    if (list.length <= 1) break;
     list.pop();
   }
+  // 登录了就顺手推一份到云端，换设备也能接着改
+  if (window.FCAccount && window.FCAccount.user) {
+    window.FCAccount.api('/api/drafts', {
+      id: String(rec.id),
+      title: String(draftTitle(rec.topic, rec.essay) || '未命名').slice(0, 110),
+      body: JSON.stringify(rec)
+    });
+  }
+  return true;
 }
 
 function draftTitle(topic, essay) {

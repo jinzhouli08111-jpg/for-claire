@@ -1,0 +1,10 @@
+name = "lijinzhou-love-claire"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# 本地调试专用：不带 routes / custom_domain，避免 dev 代理把请求重定向到自定义域名
+[[d1_databases]]
+binding = "DB"
+database_name = "for-claire"
+database_id = "00000000-0000-0000-0000-000000000000"

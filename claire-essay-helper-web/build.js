@@ -54,6 +54,17 @@ const backend = old.slice(s, e).replace(/\s+$/, '');
 const pptBackend = fs.readFileSync(dir + 'ppt-backend.js', 'utf8');
 const pptProxy = fs.readFileSync(dir + 'ppt-proxy.js', 'utf8');
 
+// —— 账号系统（登录 / 注册 / 邀请码 / 邮箱验证）——
+const authBackend = fs.readFileSync(dir + 'auth.js', 'utf8');
+const loginPage = fs.readFileSync(dir + 'login.html', 'utf8');
+const accountJs = fs.readFileSync(dir + 'account.js', 'utf8');
+
+// 每页右下角挂一个账号入口；登录页自己不带
+function withAccount(html) {
+  if (html.indexOf('</body>') < 0) return html;
+  return html.replace('</body>', '<script src="/account.js" defer></script>\n</body>');
+}
+
 // —— 设计系统：共享样式 + 拉丁子集字体（内嵌 base64）——
 const dsCss = fs.readFileSync(dir + 'ds.css', 'utf8');
 const fontB64 = fs.readFileSync(dir + 'fonts' + path.sep + 'manrope-latin.woff2').toString('base64');
@@ -90,11 +101,14 @@ const routing = [
   '    const url = new URL(request.url);',
   '    const path = url.pathname;',
   '    // http → https（Cloudflare 后台的 Always Use HTTPS 需要 zone 级权限，这里自己兜底）',
-  "    if (url.protocol === 'http:') {",
+  "    if (url.protocol === 'http:' && url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {",
   "      return Response.redirect('https://' + url.host + path + url.search, 301);",
   '    }',
   "    if (request.method === 'OPTIONS') {",
   '      return new Response(null, { status: 204, headers: corsHeaders() });',
+  '    }',
+  "    if (path === '/account.js') {",
+  "      return new Response(ACCOUNT_JS, { headers: { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });",
   '    }',
   "    if (path === '/ds.css') {",
   "      return new Response(DS_CSS, { headers: { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });",
@@ -110,6 +124,9 @@ const routing = [
   '    }',
   "    if (path === '/api/chat' && request.method === 'POST') {",
   '      return handleChat(request, env);',
+  '    }',
+  "    if (path.indexOf('/api/auth/') === 0 || path === '/api/health' || path === '/api/drafts' || path === '/api/favorites' || path === '/api/chats' || path === '/api/kv') {",
+  '      return handleAuth(request, env, url);',
   '    }',
   "    if (path === '/api/ppt-chat' && request.method === 'POST') {",
   '      return handlePptChat(request, env);',
@@ -140,6 +157,7 @@ const routing = [
   "    else if (path === '/ai-template.html' || path === '/ai-template') page = AI_TEMPLATE_HTML;",
   "    else if (path === '/mindmap.html' || path === '/mindmap') page = MINDMAP_HTML;",
   "    else if (path === '/ppt.html' || path === '/ppt') page = PPT_HTML;",
+  "    else if (path === '/login.html' || path === '/login' || path === '/signup' || path === '/register') page = LOGIN_HTML;",
   "    return new Response(page, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });",
   '  }',
   '};',
@@ -150,23 +168,25 @@ const out = header
   + wrap('DS_CSS', dsCss)
   + wrap('FONT_B64', fontB64)
   + wrap('CAT_WEBP', catWebp)
-  + wrap('HOME_HTML', home)
-  + wrap('HOME_A_HTML', homeA)
-  + wrap('HOME_B_HTML', homeB)
-  + wrap('HOME_C_HTML', homeC)
-  + wrap('HOME_D_HTML', homeD)
-  + wrap('HOME_E_HTML', homeE)
-  + wrap('STYLES_HTML', stylesPage)
-  + wrap('ESSAY_HTML', essay)
-  + wrap('DRAFT_HTML', draft)
-  + wrap('AICHECK_HTML', aicheck)
-  + wrap('AI_TEMPLATE_HTML', aiTemplate)
-  + wrap('MINDMAP_HTML', mindmap)
-  + wrap('PPT_HTML', pptPage)
+  + wrap('HOME_HTML', withAccount(home))
+  + wrap('HOME_A_HTML', withAccount(homeA))
+  + wrap('HOME_B_HTML', withAccount(homeB))
+  + wrap('HOME_C_HTML', withAccount(homeC))
+  + wrap('HOME_D_HTML', withAccount(homeD))
+  + wrap('HOME_E_HTML', withAccount(homeE))
+  + wrap('STYLES_HTML', withAccount(stylesPage))
+  + wrap('ESSAY_HTML', withAccount(essay))
+  + wrap('DRAFT_HTML', withAccount(draft))
+  + wrap('AICHECK_HTML', withAccount(aicheck))
+  + wrap('AI_TEMPLATE_HTML', withAccount(aiTemplate))
+  + wrap('MINDMAP_HTML', withAccount(mindmap))
+  + wrap('PPT_HTML', withAccount(pptPage))
+  + wrap('LOGIN_HTML', loginPage)
+  + wrap('ACCOUNT_JS', accountJs)
   + wrap('AI_CHECK_JS', engine)
   + wrap('PPT_ENGINE_JS', pptEngine)
   + wrap('PPT_EXPORT_JS', pptExport)
-  + backend + '\n\n' + pptBackend + '\n\n' + pptProxy + '\n\n' + routing;
+  + backend + '\n\n' + pptBackend + '\n\n' + pptProxy + '\n\n' + authBackend + '\n\n' + routing;
 
 fs.writeFileSync(dir + 'worker.js', out, 'utf8');
 console.log('worker.js 已重新生成，长度 =', out.length, '字节');

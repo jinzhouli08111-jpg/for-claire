@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · For Claire</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/ds.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    color: var(--ink);
+    background:
+      radial-gradient(900px 620px at 12% -10%, #dff3e7 0%, rgba(223,243,231,0) 62%),
+      radial-gradient(760px 520px at 92% 6%, #e7f6ec 0%, rgba(231,246,236,0) 58%),
+      linear-gradient(180deg, #f2faf5 0%, #ffffff 46%, #f7fbf8 100%);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  a { color: var(--brand-dark); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px clamp(16px, 4vw, 44px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+  .brand .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
+  .backlink { font-size: 14px; color: var(--muted); }
+  .backlink:hover { color: var(--brand-dark); }
+
+  .wrap { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 8px 16px 64px; }
+  .panel {
+    width: 100%; max-width: 452px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px -28px rgba(22, 60, 38, .28), 0 2px 8px rgba(22, 60, 38, .04);
+    padding: 28px clamp(20px, 4vw, 32px) 30px;
+    margin-top: 6px;
+  }
+  .panel h1 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; letter-spacing: -.02em; }
+  .panel .sub { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 0 0 22px; }
+
+  .tabs { display: flex; gap: 4px; background: var(--bg-soft); padding: 4px; border-radius: 12px; margin-bottom: 22px; }
+  .tab {
+    flex: 1; border: 0; background: transparent; cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--muted);
+    padding: 9px 8px; border-radius: 9px; transition: .16s;
+  }
+  .tab[aria-selected="true"] { background: #fff; color: var(--brand-dark); box-shadow: 0 1px 3px rgba(16, 60, 35, .1); }
+
+  .field { margin-bottom: 14px; }
+  .field > label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--ink-2); }
+  .field .hint { font-size: 12px; color: var(--faint); margin-top: 5px; line-height: 1.5; }
+  .input {
+    width: 100%; height: 44px; padding: 0 13px;
+    font: inherit; font-size: 15px; color: var(--ink);
+    background: #fff; border: 1px solid var(--line-strong); border-radius: 11px;
+    outline: none; transition: .15s;
+  }
+  .input::placeholder { color: var(--faint); }
+  .input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(22, 163, 74, .13); }
+  .input.code { letter-spacing: 10px; font-size: 20px; font-weight: 700; text-align: center; letter-spacing: .5em; text-indent: .5em; }
+
+  .row { display: flex; gap: 10px; }
+  .row > .field { flex: 1; }
+
+  .btn {
+    width: 100%; height: 46px; border: 0; border-radius: 12px; cursor: pointer;
+    font: inherit; font-size: 15px; font-weight: 600;
+    background: var(--brand); color: #fff; transition: .16s;
+  }
+  .btn:hover { background: var(--brand-dark); box-shadow: 0 8px 20px -8px rgba(22, 163, 74, .55); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { background: #c3cdc6; cursor: not-allowed; box-shadow: none; transform: none; }
+  .btn.ghost { background: #fff; color: var(--ink-2); border: 1px solid var(--line-strong); }
+  .btn.ghost:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); box-shadow: none; }
+
+  .msg { display: none; font-size: 13px; line-height: 1.6; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; }
+  .msg.show { display: block; }
+  .msg.err { background: #fef2f2; color: #b42318; border: 1px solid #fecaca; }
+  .msg.ok { background: var(--brand-soft); color: var(--brand-dark); border: 1px solid #cfeedd; }
+
+  .meta { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--brand-dark); cursor: pointer; }
+  .linkbtn:hover { text-decoration: underline; }
+  .linkbtn:disabled { color: var(--faint); cursor: default; text-decoration: none; }
+
+  .hidden { display: none !important; }
+  .foot { text-align: center; font-size: 12px; color: var(--faint); padding: 0 16px 28px; line-height: 1.7; }
+
+  .signed { text-align: center; padding: 10px 0 4px; }
+  .avatar {
+    width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 14px;
+    background: var(--brand-soft-2); color: var(--brand-dark);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; text-transform: uppercase;
+  }
+  .signed .name { font-size: 17px; font-weight: 600; }
+  .signed .mail { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .signed .acts { display: flex; gap: 10px; margin-top: 22px; }
+
+  /* 登录后的账号面板 */
+  .sec { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); text-align: left; }
+  .sec-title { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+  .sec-hint { font-weight: 400; color: var(--faint); margin-left: 6px; }
+  .sec-note { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin: 0 0 10px; }
+  .row2 { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row2 .input { flex: 1 1 auto; width: auto; min-width: 0; margin-bottom: 0; }
+  .row2 .btn.small { width: auto; flex: 0 0 auto; }
+  .btn.small { height: 40px; padding: 0 16px; font-size: 13.5px; flex: none; }
+  .btn.danger { background: #dc2626; border-color: #dc2626; }
+  .btn.danger:hover { background: #b91c1c; border-color: #b91c1c; }
+  .sec.danger .sec-title { color: #b91c1c; }
+  .hs-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
+  .hs-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: #f7fbf8; font-size: 13px; }
+  .hs-tag { flex: none; font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--brand-soft-2); color: var(--brand-dark); }
+  .hs-q { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .hs-t { flex: none; font-size: 11.5px; color: var(--faint); }
+  .hs-empty { font-size: 13px; color: var(--muted); padding: 8px 0; }
+  .hs-empty a { color: var(--brand-dark); }
+
+  @media (max-width: 420px) {
+    .row { flex-direction: column; gap: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="brand" href="/"><span class="dot"></span>For Claire</a>
+  <a class="backlink" href="/">← 回首页</a>
+</div>
+
+<div class="wrap">
+  <div class="panel" id="panel">
+
+    <!-- 顶部 tabs -->
+    <div id="tabsBlock">
+      <h1 id="pageTitle">登录</h1>
+      <p class="sub" id="pageSub">登录后草稿、收藏和打磨记录会跟着账号走。</p>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tabLogin" aria-selected="true" data-view="login">登录</button>
+        <button class="tab" role="tab" id="tabReg" aria-selected="false" data-view="reg">注册</button>
+      </div>
+    </div>
+
+    <div class="msg" id="msg"></div>
+
+    <!-- ① 登录 -->
+    <form id="viewLogin" autocomplete="on">
+      <div class="field">
+        <label for="liAccount">用户名或邮箱</label>
+        <input class="input" id="liAccount" name="username" autocomplete="username" placeholder="例如 claire" required>
+      </div>
+      <div class="field">
+        <label for="liPass">密码</label>
+        <input class="input" id="liPass" name="password" type="password" autocomplete="current-password" placeholder="至少 8 位，含字母和数字" required>
+      </div>
+      <button class="btn" type="submit" id="liSubmit">登录</button>
+      <div class="meta">
+        <button class="linkbtn" type="button" id="toForgot">忘记密码</button>
+        <button class="linkbtn" type="button" id="toReg">没有账号？用邀请码注册</button>
+      </div>
+    </form>
+
+    <!-- ② 注册 -->
+    <form id="viewReg" class="hidden" autocomplete="on">
+      <div class="field">
+        <label for="rgCode">邀请码</label>
+        <input class="input" id="rgCode" name="code" placeholder="例如 CLAIRE-2026" autocapitalize="characters" required>
+        <div class="hint">这个站只给小范围用，需要邀请码才能注册。</div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="rgUser">用户名</label>
+          <input class="input" id="rgUser" name="username" autocomplete="username" placeholder="3–20 位" required>
+        </div>
+        <div class="field">
+          <label for="rgNick">昵称<span style="color:var(--faint);font-weight:400">（选填）</span></label>
+          <input class="input" id="rgNick" name="nickname" placeholder="显示用">
+        </div>
+      </div>
+      <div class="field">
+        <label for="rgEmail">邮箱</label>
+        <input class="input" id="rgEmail" name="email" type="email" autocomplete="email" placeholder="用来收验证码" required>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="rgPass">密码</label>
+          <input class="input" id="rgPass" name="new-password" type="password" autocomplete="new-password" placeholder="至少 8 位" required>
+        </div>
+        <div class="field">
+          <label for="rgPass2">再输一次</label>
+          <input class="input" id="rgPass2" type="password" autocomplete="new-password" placeholder="确认密码" required>
+        </div>
+      </div>
+      <button class="btn" type="submit" id="rgSubmit">注册并发送验证码</button>
+      <div class="meta">
+        <span style="font-size:12px;color:var(--faint)">密码用 PBKDF2 加盐存储，我们看不到原文</span>
+        <button class="linkbtn" type="button" id="toLoginFromReg">已有账号</button>
+      </div>
+    </form>
+
+    <!-- ③ 验证邮箱 -->
+    <form id="viewVerify" class="hidden">
+      <div class="field">
+        <label for="vfCode">验证码已发到 <b id="vfMail">—</b></label>
+        <input class="input code" id="vfCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" required>
+        <div class="hint">6 位数字，10 分钟内有效。没收到就看看垃圾箱。</div>
+      </div>
+      <button class="btn" type="submit" id="vfSubmit">验证并登录</button>
+      <div class="meta">
+        <button class="linkbtn" type="button" id="vfResend">重新发送</button>
+        <button class="linkbtn" type="button" id="vfBack">换个邮箱注册</button>
+      </div>
+    </form>
+
+    <!-- ④ 忘记密码 -->
+    <form id="viewForgot" class="hidden">
+      <div class="field">
+        <label for="fgEmail">注册邮箱</label>
+        <input class="input" id="fgEmail" type="email" autocomplete="email" placeholder="收重置码" required>
+        <div class="hint" id="fgHint">先填邮箱点「发重置码」，收到后再填验证码和新密码。</div>
+      </div>
+      <div class="field">
+        <label for="fgCode">重置码</label>
+        <input class="input code" id="fgCode" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
+      </div>
+      <div class="field">
+        <label for="fgPass">新密码</label>
+        <input class="input" id="fgPass" type="password" autocomplete="new-password" placeholder="至少 8 位，含字母和数字">
+      </div>
+      <button class="btn" type="submit" id="fgSubmit">改密码</button>
+      <div class="meta">
+        <button class="linkbtn" type="button" id="fgSend">先发重置码</button>
+        <button class="linkbtn" type="button" id="fgBack">回登录</button>
+      </div>
+    </form>
+
+    <!-- ⑤ 已登录 -->
+    <div id="viewSigned" class="hidden">
+      <div class="signed">
+        <div class="avatar" id="sdAvatar">C</div>
+        <div class="name" id="sdName">—</div>
+        <div class="mail" id="sdMail">—</div>
+        <div class="acts">
+          <a class="btn ghost" href="/" style="display:flex;align-items:center;justify-content:center;text-decoration:none">回首页</a>
+          <button class="btn ghost" type="button" id="sdLogout">退出登录</button>
+        </div>
+      </div>
+
+      <div class="sec" id="secProfile">
+        <div class="sec-title">昵称</div>
+        <div class="row2">
+          <input class="input" id="pfNick" placeholder="显示用的名字" maxlength="24">
+          <button class="btn small" type="button" id="pfSave">保存</button>
+        </div>
+      </div>
+
+      <div class="sec" id="secHistory">
+        <div class="sec-title">最近的打磨记录 <span class="sec-hint" id="hsCount"></span></div>
+        <div id="hsList" class="hs-list"><div class="hs-empty">还没有记录，去 <a href="/">首页</a> 打磨一篇。</div></div>
+      </div>
+
+      <div class="sec" id="secPass">
+        <div class="sec-title">改密码</div>
+        <div class="row2">
+          <input class="input" id="pwOld" type="password" autocomplete="current-password" placeholder="原密码">
+        </div>
+        <div class="row2">
+          <input class="input" id="pwNew" type="password" autocomplete="new-password" placeholder="新密码，至少 8 位">
+          <button class="btn small" type="button" id="pwSave">改密码</button>
+        </div>
+      </div>
+
+      <div class="sec danger" id="secDanger">
+        <div class="sec-title">注销账号</div>
+        <p class="sec-note">会把账号、草稿、收藏、打磨记录一起删掉，删了就找不回来。</p>
+        <div class="row2">
+          <input class="input" id="dlPass" type="password" placeholder="输入密码确认">
+          <button class="btn small danger" type="button" id="dlGo">注销</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="foot">For Claire · 只给 Claire 用的学习小站</div>
+
+<script>
+(function () {
+  var msg = document.getElementById('msg');
+  var views = {
+    login: document.getElementById('viewLogin'),
+    reg: document.getElementById('viewReg'),
+    verify: document.getElementById('viewVerify'),
+    forgot: document.getElementById('viewForgot'),
+    signed: document.getElementById('viewSigned')
+  };
+  var tabsBlock = document.getElementById('tabsBlock');
+  var pageTitle = document.getElementById('pageTitle');
+  var pageSub = document.getElementById('pageSub');
+  var pendingEmail = '';
+  var resendTimer = null;
+
+  function show(text, kind) {
+    msg.textContent = text || '';
+    msg.className = 'msg' + (text ? ' show ' + (kind || 'err') : '');
+  }
+  function onlyView(name) {
+    Object.keys(views).forEach(function (k) { views[k].classList.toggle('hidden', k !== name); });
+    var isAuth = (name === 'login' || name === 'reg');
+    tabsBlock.classList.toggle('hidden', !isAuth);
+    setTab(name);
+    if (name === 'verify') { pageTitle.textContent = '验证邮箱'; pageSub.textContent = '最后一步，填上刚收到的 6 位验证码。'; }
+    else if (name === 'forgot') { pageTitle.textContent = '重置密码'; pageSub.textContent = '用注册邮箱收一个重置码，然后设新密码。'; }
+    else if (name === 'signed') { pageTitle.textContent = '账号'; pageSub.textContent = '已登录。'; }
+  }
+  function setTab(name) {
+    var l = document.getElementById('tabLogin'), r = document.getElementById('tabReg');
+    l.setAttribute('aria-selected', name === 'login' ? 'true' : 'false');
+    r.setAttribute('aria-selected', name === 'reg' ? 'true' : 'false');
+    if (name === 'login') { pageTitle.textContent = '登录'; pageSub.textContent = '登录后草稿、收藏和打磨记录会跟着账号走。'; }
+    if (name === 'reg') { pageTitle.textContent = '注册'; pageSub.textContent = '需要邀请码，注册后要验证邮箱。'; }
+  }
+
+  function api(path, method, body) {
+    return fetch(path, {
+      method: method || 'GET',
+      credentials: 'same-origin',
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, message: '服务器没回话（' + r.status + '）' }; });
+    }).catch(function () {
+      return { ok: false, message: '网络断了，检查一下连接' };
+    });
+  }
+
+  function busy(btn, on, text) {
+    if (!btn) return;
+    if (on) { btn.dataset.old = btn.textContent; btn.textContent = text || '处理中…'; btn.disabled = true; }
+    else { btn.textContent = btn.dataset.old || btn.textContent; btn.disabled = false; }
+  }
+
+  function nextUrl() {
+    var q = new URLSearchParams(location.search);
+    var n = q.get('next');
+    if (n && n.charAt(0) === '/' && n.charAt(1) !== '/') return n;
+    return '/';
+  }
+
+  // —— 切换 ——
+  document.getElementById('tabLogin').onclick = function () { show(''); onlyView('login'); };
+  document.getElementById('tabReg').onclick = function () { show(''); onlyView('reg'); };
+  document.getElementById('toReg').onclick = function () { show(''); onlyView('reg'); };
+  document.getElementById('toLoginFromReg').onclick = function () { show(''); onlyView('login'); };
+  document.getElementById('toForgot').onclick = function () {
+    show(''); onlyView('forgot');
+    var em = document.getElementById('liAccount').value.trim();
+    if (em.indexOf('@') > 0) document.getElementById('fgEmail').value = em;
+  };
+  document.getElementById('fgBack').onclick = function () { show(''); onlyView('login'); };
+  document.getElementById('vfBack').onclick = function () { show(''); onlyView('reg'); };
+
+  // —— 注册 ——
+  document.getElementById('viewReg').onsubmit = function (e) {
+    e.preventDefault();
+    var code = document.getElementById('rgCode').value.trim();
+    var username = document.getElementById('rgUser').value.trim();
+    var nickname = document.getElementById('rgNick').value.trim();
+    var email = document.getElementById('rgEmail').value.trim();
+    var p1 = document.getElementById('rgPass').value;
+    var p2 = document.getElementById('rgPass2').value;
+
+    if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{3,20}$/.test(username)) return show('用户名 3–20 位，只能用中英文、数字、下划线');
+    if (p1.length < 8) return show('密码至少 8 位');
+    if (!/[A-Za-z]/.test(p1) || !/\d/.test(p1)) return show('密码要同时有字母和数字');
+    if (p1 !== p2) return show('两次输入的密码不一样');
+
+    var btn = document.getElementById('rgSubmit');
+    busy(btn, true, '发送中…');
+    show('');
+    api('/api/auth/register', 'POST', { code: code, username: username, nickname: nickname, email: email, password: p1 })
+      .then(function (d) {
+        busy(btn, false);
+        if (!d.ok) return show(d.message || '注册失败');
+        pendingEmail = email;
+        document.getElementById('vfMail').textContent = d.email || email;
+        document.getElementById('vfCode').value = '';
+        onlyView('verify');
+        if (d.mailVia === 'outbox') {
+          show('邮件服务还没接上，验证码先存在服务器日志里（开发模式）', 'ok');
+        } else {
+          show('验证码已发出，去邮箱看看', 'ok');
+        }
+        startResendCountdown();
+      });
+  };
+
+  // —— 验证邮箱 ——
+  document.getElementById('viewVerify').onsubmit = function (e) {
+    e.preventDefault();
+    var code = document.getElementById('vfCode').value.trim();
+    if (!/^\d{6}$/.test(code)) return show('填 6 位数字验证码');
+    var btn = document.getElementById('vfSubmit');
+    busy(btn, true, '验证中…');
+    api('/api/auth/verify', 'POST', { email: pendingEmail, code: code }).then(function (d) {
+      busy(btn, false);
+      if (!d.ok) return show(d.message || '验证失败');
+      location.href = nextUrl();
+    });
+  };
+
+  function startResendCountdown() {
+    var b = document.getElementById('vfResend');
+    var left = 60;
+    clearInterval(resendTimer);
+    b.disabled = true;
+    b.textContent = '重新发送（' + left + 's）';
+    resendTimer = setInterval(function () {
+      left--;
+      if (left <= 0) {
+        clearInterval(resendTimer);
+        b.disabled = false;
+        b.textContent = '重新发送';
+      } else {
+        b.textContent = '重新发送（' + left + 's）';
+      }
+    }, 1000);
+  }
+  document.getElementById('vfResend').onclick = function () {
+    if (!pendingEmail) return show('先回上一步填邮箱');
+    api('/api/auth/resend', 'POST', { email: pendingEmail }).then(function (d) {
+      show(d.ok ? '又发了一封，注意查收' : (d.message || '发送失败'), d.ok ? 'ok' : 'err');
+      if (d.ok) startResendCountdown();
+    });
+  };
+
+  // —— 登录 ——
+  document.getElementById('viewLogin').onsubmit = function (e) {
+    e.preventDefault();
+    var account = document.getElementById('liAccount').value.trim();
+    var password = document.getElementById('liPass').value;
+    var btn = document.getElementById('liSubmit');
+    busy(btn, true, '登录中…');
+    show('');
+    api('/api/auth/login', 'POST', { account: account, password: password }).then(function (d) {
+      busy(btn, false);
+      if (!d.ok) {
+        if (d.error === 'NOT_VERIFIED') {
+          pendingEmail = account.indexOf('@') > 0 ? account : '';
+          if (pendingEmail) {
+            document.getElementById('vfMail').textContent = pendingEmail;
+            onlyView('verify');
+            startResendCountdown();
+            return show('邮箱还没验证，填一下收到的验证码', 'ok');
+          }
+        }
+        return show(d.message || '登录失败');
+      }
+      location.href = nextUrl();
+    });
+  };
+
+  // —— 忘记密码 ——
+  document.getElementById('fgSend').onclick = function () {
+    var email = document.getElementById('fgEmail').value.trim();
+    if (email.indexOf('@') < 1) return show('先填注册邮箱');
+    api('/api/auth/forgot', 'POST', { email: email }).then(function (d) {
+      show(d.ok ? '重置码已发出（没收到说明这个邮箱没注册过）' : (d.message || '发送失败'), d.ok ? 'ok' : 'err');
+    });
+  };
+  document.getElementById('viewForgot').onsubmit = function (e) {
+    e.preventDefault();
+    var email = document.getElementById('fgEmail').value.trim();
+    var code = document.getElementById('fgCode').value.trim();
+    var pass = document.getElementById('fgPass').value;
+    if (!/^\d{6}$/.test(code)) return show('填 6 位重置码');
+    if (pass.length < 8) return show('新密码至少 8 位');
+    var btn = document.getElementById('fgSubmit');
+    busy(btn, true, '提交中…');
+    api('/api/auth/reset', 'POST', { email: email, code: code, password: pass }).then(function (d) {
+      busy(btn, false);
+      if (!d.ok) return show(d.message || '重置失败');
+      show('密码已更新，用新密码登录', 'ok');
+      document.getElementById('liAccount').value = email;
+      document.getElementById('liPass').value = '';
+      onlyView('login');
+    });
+  };
+
+  // —— 已登录状态 ——
+  function renderSigned(u) {
+    document.getElementById('sdAvatar').textContent = (u.nickname || u.username || 'C').charAt(0);
+    document.getElementById('sdName').textContent = u.nickname || u.username;
+    document.getElementById('sdMail').textContent = u.email;
+    document.getElementById('pfNick').value = u.nickname || u.username;
+  }
+  document.getElementById('sdLogout').onclick = function () {
+    api('/api/auth/logout', 'POST').then(function () { location.href = '/'; });
+  };
+
+  document.getElementById('pfSave').onclick = function () {
+    var nick = document.getElementById('pfNick').value.trim();
+    if (!nick) return show('昵称不能空');
+    api('/api/auth/profile', 'POST', { nickname: nick }).then(function (d) {
+      if (!d.ok) return show(d.message || d.error || '保存失败');
+      renderSigned(d.user);
+      show('昵称已更新', 'ok');
+    });
+  };
+
+  document.getElementById('pwSave').onclick = function () {
+    var o = document.getElementById('pwOld').value;
+    var n = document.getElementById('pwNew').value;
+    if (n.length < 8) return show('新密码至少 8 位');
+    api('/api/auth/password', 'POST', { oldPassword: o, password: n }).then(function (d) {
+      if (!d.ok) return show(d.message || d.error || '改不了');
+      document.getElementById('pwOld').value = '';
+      document.getElementById('pwNew').value = '';
+      show('密码已改，其他设备需要重新登录', 'ok');
+    });
+  };
+
+  document.getElementById('dlGo').onclick = function () {
+    var p = document.getElementById('dlPass').value;
+    if (!p) return show('输入密码确认');
+    if (!window.confirm('确定注销账号？草稿、收藏、历史都会一起删掉。')) return;
+    api('/api/auth/delete', 'POST', { password: p }).then(function (d) {
+      if (!d.ok) return show(d.message || d.error || '注销失败');
+      location.href = '/';
+    });
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function fmt(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function loadHistory() {
+    api('/api/chats').then(function (d) {
+      var box = document.getElementById('hsList');
+      var cnt = document.getElementById('hsCount');
+      var list = (d && d.ok && d.chats) || [];
+      cnt.textContent = list.length ? '共 ' + list.length + ' 条' : '';
+      if (!list.length) return;
+      box.innerHTML = list.map(function (c) {
+        var q = String(c.question || '').slice(0, 60);
+        return '<div class="hs-row"><span class="hs-tag">' + esc(c.feature) + '</span>'
+          + '<span class="hs-q">' + esc(q) + '</span>'
+          + '<span class="hs-t">' + fmt(c.created_at) + '</span></div>';
+      }).join('');
+    });
+  }
+
+  // —— 进来先看有没有登录 ——
+  api('/api/auth/me').then(function (d) {
+    if (d && d.ok && d.user) {
+      renderSigned(d.user);
+      onlyView('signed');
+      loadHistory();
+      var v = new URLSearchParams(location.search).get('view');
+      var target = v === 'history' ? 'secHistory' : (v === 'account' ? 'secProfile' : '');
+      if (target) setTimeout(function () {
+        var n = document.getElementById(target);
+        if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 120);
+    } else {
+      onlyView('login');
+    }
+  });
+})();
+</script>
+</body>
+</html>
