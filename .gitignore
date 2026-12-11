@@ -40,3 +40,7 @@ cats/_*.png
 
 # â€”â€” é¡µé¢æˆªå›¾å±äºç”Ÿæˆç‰©ï¼Œåªä¿ç•™ docs/screenshots é‡Œçš„æˆå“ â€”â€”
 claire-essay-helper-web/*.png
+
+# Cloudflare API Token£¨²¿ÊğÓÃ£¬¾ø²»Èë¿â£©
+.cf_token
+**/.cf_token
