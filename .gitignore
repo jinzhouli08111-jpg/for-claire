@@ -44,3 +44,7 @@ claire-essay-helper-web/*.png
 # Cloudflare API Token£¨²¿ÊðÓÃ£¬¾ø²»Èë¿â£©
 .cf_token
 **/.cf_token
+
+# ä¸´æ—¶æˆªå›¾è„šæœ¬ä¸Žæˆªå›¾è¾“å‡º
+**/_cap*.mjs
+_shots*/

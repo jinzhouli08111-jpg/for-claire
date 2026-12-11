@@ -23,20 +23,22 @@
   }
 
   var CSS = ''
-    + '.fc-acc{position:fixed;right:18px;bottom:18px;z-index:9998;font-family:var(--font,system-ui),sans-serif}'
+    + '.fc-acc{position:fixed;right:16px;top:14px;z-index:9999;font-family:var(--font,system-ui),sans-serif}'
+    + '.fc-acc-pad{padding-right:150px}'
     + '.fc-acc-btn{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;'
     + 'border:1px solid rgba(31,42,35,.12);background:rgba(255,255,255,.92);color:#1f2a23;'
     + 'font-size:13.5px;cursor:pointer;box-shadow:0 6px 20px rgba(16,40,28,.12);backdrop-filter:blur(8px);transition:all .18s}'
     + '.fc-acc-btn:hover{border-color:#16a34a;color:#15803d;transform:translateY(-1px)}'
     + '.fc-acc-dot{width:7px;height:7px;border-radius:50%;background:#16a34a}'
     + '.fc-acc-name{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
-    + '.fc-acc-menu{position:absolute;right:0;bottom:46px;min-width:150px;padding:6px;border-radius:14px;'
+    + '.fc-acc-menu{position:absolute;right:0;top:46px;min-width:150px;padding:6px;border-radius:14px;'
     + 'border:1px solid rgba(31,42,35,.10);background:#fff;box-shadow:0 14px 34px rgba(16,40,28,.16);display:none}'
     + '.fc-acc-menu.on{display:block}'
     + '.fc-acc-item{display:block;padding:9px 12px;border-radius:9px;font-size:13.5px;color:#3d4d43;'
     + 'text-decoration:none;cursor:pointer;background:none;border:0;width:100%;text-align:left;font-family:inherit}'
     + '.fc-acc-item:hover{background:#f0faf3;color:#15803d}'
-    + '@media (max-width:520px){.fc-acc{right:12px;bottom:12px}.fc-acc-btn{height:34px;padding:0 12px;font-size:13px}}';
+    + '@media (max-width:520px){.fc-acc{right:12px;top:10px}.fc-acc-btn{height:34px;padding:0 12px;font-size:13px}'
+    + '.fc-acc-pad{padding-right:104px}}';
 
   function mount() {
     var st = document.createElement('style');
@@ -50,6 +52,12 @@
     box.appendChild(menu);
     box.appendChild(btn);
     document.body.appendChild(box);
+
+    // 给页面自己的顶栏留出右上角的位置，避免和账号入口重叠
+    var bars = document.querySelectorAll('.nav, .topbar, .mm-topbar');
+    for (var i = 0; i < bars.length; i++) {
+      if (!bars[i].closest('.fc-acc')) bars[i].classList.add('fc-acc-pad');
+    }
 
     function close() { menu.classList.remove('on'); }
 

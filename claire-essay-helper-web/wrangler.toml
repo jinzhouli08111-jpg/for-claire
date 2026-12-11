@@ -23,7 +23,7 @@ routes = [
 [[d1_databases]]
 binding = "DB"
 database_name = "for-claire"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "6e898d6b-3cf0-467a-a790-bc85d03f9a49"
 
 # 邮件发送（二选一，都不配也能跑，验证码会写进 D1 的 outbox 表）
 # 方式 A：Cloudflare Email Sending 绑定（Workers Paid 才能发给任意收件人）
